@@ -153,6 +153,7 @@ python3 -I site/themes/docs-theme/tools/site_versions.py build \
   --base-url https://host/docs/
 ```
 
+Each release tag you publish needs a `make site` target in its Makefile.
 It builds each release tag in its own git worktree with `make site
 HUGO_FLAGS="--baseURL ..."`, and `dev` from the working tree. It writes
 `build/site-versions/public` with the latest at the root, `VERSION/`, `dev/`,
