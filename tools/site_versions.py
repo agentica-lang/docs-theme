@@ -27,8 +27,8 @@ that the current checkout pins, not its own: the theme is only the look, so ever
 search tags and breadcrumbs, while the content stays the tag's; a tag that fails with them fails the run. An older tag,
 with its own layouts, keeps the Hugo and Dart Sass pinned in its `.github/workflows/pages.yml`, and the assembly gives
 its pages, at its folder and at the root, the org icons. Only a tag whose tree has no site (no `site/hugo.toml`, no
-pins) and that is older than every built tag is left out. Any other failure (a download, `npm ci`, a timeout, a Hugo
-error, a no-site tag newer than a built one) is tried once more and then fails the run, so a release never drops
+pins or no `make site` target) and that is older than every built tag is left out. Any other failure (a download, `npm ci`,
+a timeout, a Hugo error, a no-site tag newer than a built one) is tried once more and then fails the run, so a release never drops
 silently from the deploy; so does a run in which no tag built. The output of a tag is cached by its commit sha (and the
 base URL, which Hugo bakes into every link), so a run builds only `dev` and the tags it has not seen; the cache folder
 is pruned to the current builds. With GITHUB_OUTPUT set, `fresh=true` tells the workflow that something new is worth
@@ -527,6 +527,9 @@ def _build_tree(tree: Path, base_url: str, tools: Path, log: Path, workflow: str
     own = tree / ".github" / "workflows" / "pages.yml"
     if not (tree / "site" / "hugo.toml").exists() or not own.exists():
         raise NoSite("the tree has no site (site/hugo.toml, pages.yml)")
+    makefile = tree / "Makefile"
+    if not makefile.is_file() or not re.search(r"^ *site[ \t]*:(?!=)", makefile.read_text(), re.MULTILINE):
+        raise NoSite("the tree has no make site target")
     env = tool_env(workflow or own.read_text(), tools)
     if versions_root:
         env.update(selector_env(versions_root))

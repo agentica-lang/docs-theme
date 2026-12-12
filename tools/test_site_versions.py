@@ -316,6 +316,20 @@ class SiteVersionsTest(unittest.TestCase):
         self.assertEqual(json.loads((out / "versions.json").read_text())[1],
                          {"version": "0.11.1", "path": "0.11.1/", "latest": True})
 
+    def test_old_tags_without_a_make_site_target_are_skipped(self):
+        makefile = self.repo / "Makefile"
+        makefile.unlink()
+        release(self.repo, "0.2.0", "0.2.0")
+        makefile.write_text("test-site:\n")
+        release(self.repo, "0.3.0", "0.3.0")
+        makefile.write_text(MAKEFILE)
+        release(self.repo, "0.12.0")
+        code, printed, out, _ = self.build()
+        self.assertEqual(code, 0, printed)
+        for version in ("0.2.0", "0.3.0"):
+            self.assertIn("skip %-8s the tree has no make site target" % version, printed)
+        self.assertIn("0.11.0", (out / "guide" / "index.html").read_text())
+
     def test_a_tag_without_a_site_newer_than_a_built_tag_fails_the_run(self):
         config = self.repo / "site" / "hugo.toml"
         config.unlink()  # a tree the script reads as "no site", though a newer release than 0.11.0 has one
