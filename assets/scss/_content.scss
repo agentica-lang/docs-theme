@@ -34,6 +34,13 @@
     font-size: 1.05rem;
   }
 
+  // An image or a chart wider than the column (an SVG with width="720") shrinks to it on a phone.
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
   // The theme's own lists in the article (page list, breadcrumbs, share, page actions) keep their rules.
   $theme-list: ":is(.pages, .breadcrumbs, .share, .page-actions-menu) li";
 
