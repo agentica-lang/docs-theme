@@ -330,6 +330,16 @@ class SiteVersionsTest(unittest.TestCase):
             self.assertIn("skip %-8s the tree has no make site target" % version, printed)
         self.assertIn("0.11.0", (out / "guide" / "index.html").read_text())
 
+    def test_a_site_target_in_an_included_makefile_counts(self):
+        (self.repo / "mk").mkdir()
+        (self.repo / "mk" / "site.mk").write_text(MAKEFILE)
+        (self.repo / "Makefile").write_text("include mk/site.mk\n")
+        release(self.repo, "0.12.0", "0.12.0")
+        code, printed, out, _ = self.build()
+        self.assertEqual(code, 0, printed)
+        self.assertNotIn("no make site target", printed)
+        self.assertIn("0.12.0", json.dumps(json.loads((out / "versions.json").read_text())))
+
     def test_a_tag_without_a_site_newer_than_a_built_tag_fails_the_run(self):
         config = self.repo / "site" / "hugo.toml"
         config.unlink()  # a tree the script reads as "no site", though a newer release than 0.11.0 has one

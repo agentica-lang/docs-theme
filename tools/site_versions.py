@@ -520,6 +520,17 @@ def write_summary(built: dict, skipped: dict, failed: dict) -> None:
             out.write("\n".join(lines))
 
 
+def has_make_target(tree: Path, target: str) -> bool:
+    """Whether TREE's Makefile, with the files it includes (a rule in mk/site.mk counts), has a rule for TARGET.
+
+    It reads make's database (-p) without running anything (-q); a folder named TARGET is not a rule."""
+    run = subprocess.run(["make", "-C", str(tree), "-pRrq", ":"], capture_output=True, text=True, timeout=60)
+    lines = run.stdout.splitlines()
+    return any(line.split(":", 1)[0] == target and not line.startswith(target + ":=")
+               and (i == 0 or lines[i - 1] != "# Not a target:") for i, line in enumerate(lines)
+               if line.startswith(target + ":"))
+
+
 def _build_tree(tree: Path, base_url: str, tools: Path, log: Path, workflow: str | None = None,
                 released: bool = False, versions_root: str | None = None) -> Path:
     """`make site` of a tree, with the Hugo and Dart Sass of `workflow` (a pages.yml), else of the tree's own; with
@@ -527,8 +538,7 @@ def _build_tree(tree: Path, base_url: str, tools: Path, log: Path, workflow: str
     own = tree / ".github" / "workflows" / "pages.yml"
     if not (tree / "site" / "hugo.toml").exists() or not own.exists():
         raise NoSite("the tree has no site (site/hugo.toml, pages.yml)")
-    makefile = tree / "Makefile"
-    if not makefile.is_file() or not re.search(r"^ *site[ \t]*:(?!=)", makefile.read_text(), re.MULTILINE):
+    if not has_make_target(tree, "site"):
         raise NoSite("the tree has no make site target")
     env = tool_env(workflow or own.read_text(), tools)
     if versions_root:
