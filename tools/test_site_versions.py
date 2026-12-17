@@ -40,6 +40,8 @@ MAKEFILE = (
     "\tprintf '<html><head>$(HEAD)</head><body>%s %s</body></html>' '$(HUGO_FLAGS)' \"$$(cat VERSION)\""
     " > site/public/guide/index.html\n"
     "\tprintf '<html><head>$(HEAD)</head><body>%s</body></html>' '$(HUGO_FLAGS)' > site/public/index.html\n"
+    "\t@if [ \"$$HIGHLIGHT_ALLOW_UNUSED_CLASSES\" = 1 ]; then echo '<!-- allow unused classes -->'; fi"
+    " >> site/public/index.html\n"
     "\tprintf 'see <head></head> /docs/' > site/public/llms.txt\n"
     "\t@if [ -e site/themes/docs-theme/mark ]; then cat site/themes/docs-theme/mark >> site/public/index.html; fi\n"
     "\tmkdir -p site/public/only-$$(cat VERSION)\n"
@@ -395,6 +397,15 @@ class SiteVersionsTest(unittest.TestCase):
         self.assertTrue((out / "sitemap.xml").exists() and (out / "es" / "sitemap.xml").exists())
         root_head = (out / "es" / "index.html").read_text().split("</head>")[0]
         self.assertEqual((root_head.count("hreflang=es"), root_head.count("hreflang=en")), (1, 1))
+
+    def test_only_release_builds_allow_unused_highlight_classes(self):
+        with mock.patch.dict(os.environ):
+            os.environ.pop("HIGHLIGHT_ALLOW_UNUSED_CLASSES", None)
+            code, output, out, _ = self.build()
+        self.assertEqual(code, 0, output)
+        marker = "<!-- allow unused classes -->"
+        self.assertIn(marker, (out / "0.10.0" / "index.html").read_text())
+        self.assertNotIn(marker, (out / "dev" / "index.html").read_text())
 
     def test_dev_goes_last_with_the_option(self):
         code, _, out, _ = self.build("--dev", "last")
