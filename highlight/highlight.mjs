@@ -15,6 +15,7 @@ const CLASSES = [
   ["punctuation.section.interpolation", "si"],
   ["string", "s"],
   ["punctuation.definition.string", "s"],
+  ["punctuation.definition.annotation", "k"],
   ["constant.numeric", "m"],
   ["constant.language", "kc"],
   ["keyword.operator.logical", "k"],

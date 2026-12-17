@@ -8,8 +8,11 @@
     { "include": "#heredoc" },
     { "include": "#string" },
     { "include": "#regex" },
+    { "include": "#private-file" },
     { "include": "#declarations" },
+    { "include": "#lambda" },
     { "include": "#block" },
+    { "include": "#brace-block" },
     { "include": "#keywords" },
     { "include": "#constants" },
     { "include": "#numbers" },
@@ -130,8 +133,39 @@
       ]
     },
     "heredoc-single": {
+      "patterns": [
+        { "include": "#heredoc-eag" },
+        { "include": "#heredoc-plain" }
+      ]
+    },
+    "heredoc-eag": {
+      "name": "meta.heredoc.eag.agentica",
+      "begin": "(<<~)(?=EAG(?![A-Z0-9_]))([A-Z][A-Z0-9_]*)",
+      "beginCaptures": {
+        "0": { "name": "string.unquoted.heredoc.agentica punctuation.definition.string.begin.agentica" }
+      },
+      "end": "^\\s*(\\2)$",
+      "endCaptures": {
+        "1": { "name": "string.unquoted.heredoc.agentica punctuation.definition.string.end.agentica" }
+      },
+      "patterns": [
+        {
+          "begin": "\\G(?=.)",
+          "end": "$",
+          "patterns": [
+            {
+              "match": "<<~[A-Z][A-Z0-9_]*",
+              "name": "string.unquoted.heredoc.agentica punctuation.definition.string.begin.agentica"
+            },
+            { "include": "$self" }
+          ]
+        },
+        { "include": "#eag-body-line" }
+      ]
+    },
+    "heredoc-plain": {
       "name": "meta.heredoc.agentica",
-      "begin": "(<<~)([A-Z][A-Z0-9_]*)",
+      "begin": "(<<~)(?!EAG(?![A-Z0-9_]))([A-Z][A-Z0-9_]*)",
       "beginCaptures": {
         "0": { "name": "string.unquoted.heredoc.agentica punctuation.definition.string.begin.agentica" }
       },
@@ -154,6 +188,69 @@
         { "include": "#heredoc-body-line" }
       ]
     },
+    "eag-tag-comment": {
+      "match": "(#)(?:(?!-?%>).)*",
+      "name": "comment.line.number-sign.agentica",
+      "captures": {
+        "1": { "name": "punctuation.definition.comment.agentica" }
+      }
+    },
+    "eag-body-line": {
+      "comment": "An EAG body is raw text: no escape and no interpolation. Its tags end on their line, at the first `%>`.",
+      "name": "string.unquoted.heredoc.agentica",
+      "begin": "^(?=.)",
+      "end": "$",
+      "patterns": [
+        {
+          "match": "<%%",
+          "name": "constant.character.escape.eag.agentica"
+        },
+        {
+          "name": "meta.tag.eag.agentica comment.block.eag.agentica",
+          "begin": "<%#",
+          "beginCaptures": {
+            "0": { "name": "punctuation.section.embedded.begin.agentica" }
+          },
+          "end": "-?%>|(?=$)",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.agentica" }
+          }
+        },
+        {
+          "name": "meta.tag.eag.agentica",
+          "begin": "(<%@)\\s*(escape)\\b",
+          "beginCaptures": {
+            "1": { "name": "punctuation.section.embedded.begin.agentica" },
+            "2": { "name": "keyword.other.directive.eag.agentica" }
+          },
+          "end": "-?%>|(?=$)",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.agentica" }
+          },
+          "contentName": "meta.embedded.line.agentica",
+          "patterns": [
+            { "include": "#eag-tag-comment" },
+            { "include": "$self" }
+          ]
+        },
+        {
+          "name": "meta.tag.eag.agentica",
+          "begin": "<%(?:==|=|-)?",
+          "beginCaptures": {
+            "0": { "name": "punctuation.section.embedded.begin.agentica" }
+          },
+          "end": "-?%>|(?=$)",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.embedded.end.agentica" }
+          },
+          "contentName": "meta.embedded.line.agentica",
+          "patterns": [
+            { "include": "#eag-tag-comment" },
+            { "include": "$self" }
+          ]
+        }
+      ]
+    },
     "heredoc-body-line": {
       "name": "string.unquoted.heredoc.agentica",
       "begin": "^(?=.)",
@@ -163,8 +260,198 @@
         { "include": "#interpolation" }
       ]
     },
+    "private-file": {
+      "comment": "The `private` line of a file: the word alone in column 0, with blanks or a `#` comment after it. Anywhere else `private` is a name. A `\\r` may end the line when a tool keeps it.",
+      "match": "^(private)(?=[ \\t]*(?:#.*)?\\r?$)",
+      "captures": {
+        "1": { "name": "keyword.control.private.agentica" }
+      }
+    },
+    "private-module": {
+      "comment": "The `private` line of a module block: alone on a line at the indent of the block's declarations (two spaces or a tab), so a lone `private` that ends a function body (a variable) is not one.",
+      "match": "^(?: {2}|\\t)(private)(?=[ \\t]*(?:#.*)?\\r?$)",
+      "captures": {
+        "1": { "name": "keyword.control.private.agentica" }
+      }
+    },
+    "private-struct": {
+      "comment": "The `private` line of a struct body: alone on its line; `private: Bool` is a field.",
+      "match": "^\\s*(private)(?=[ \\t]*(?:#.*)?\\r?$)",
+      "captures": {
+        "1": { "name": "keyword.control.private.agentica" }
+      }
+    },
+    "def-parameters": {
+      "begin": "\\(",
+      "beginCaptures": {
+        "0": { "name": "punctuation.definition.parameters.begin.agentica" }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.parameters.end.agentica" }
+      },
+      "patterns": [
+        { "include": "#comments" },
+        {
+          "match": "\\b(out)(?=\\s+[a-z_][A-Za-z0-9_]*\\s*:)",
+          "captures": { "1": { "name": "storage.modifier.out.agentica" } }
+        },
+        {
+          "match": "(?:(?<=,)|^)\\s*(\\.\\.\\.)(?=\\s*[,)])",
+          "captures": { "1": { "name": "keyword.operator.variadic.agentica" } }
+        },
+        {
+          "begin": "(?:^\\s*)?\\b([a-z_][A-Za-z0-9_]*)\\s*(:)",
+          "beginCaptures": {
+            "1": { "name": "variable.parameter.agentica" },
+            "2": { "name": "punctuation.separator.type.agentica" }
+          },
+          "end": "(?=[,)=])",
+          "patterns": [{ "include": "#type-expression" }]
+        },
+        { "include": "#parens" },
+        { "include": "$self" }
+      ]
+    },
+    "def-result": {
+      "begin": "->",
+      "beginCaptures": {
+        "0": { "name": "keyword.operator.arrow.agentica" }
+      },
+      "end": "(?==)|(?=#)|$",
+      "patterns": [{ "include": "#type-expression" }]
+    },
+    "extern-member": {
+      "comment": "The members of an extern block, each a keyword only at the start of its line: compute before def, resource, callback. A def, a struct and a doc comment are the ordinary rules.",
+      "patterns": [
+        {
+          "match": "^\\s*(compute)(?=\\s+def\\b)",
+          "captures": { "1": { "name": "storage.modifier.compute.agentica" } }
+        },
+        {
+          "name": "meta.resource.agentica",
+          "begin": "^\\s*(resource)\\s+([A-Z][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.resource.agentica" },
+            "2": { "name": "entity.name.type.resource.agentica" }
+          },
+          "end": "(?=#)|$",
+          "patterns": [
+            {
+              "match": "\\b(free_ref|free)\\s*(:)",
+              "captures": {
+                "1": { "name": "variable.parameter.named.agentica" },
+                "2": { "name": "punctuation.separator.key-value.agentica" }
+              }
+            },
+            {
+              "match": "\\b(C)(\\.)(Function)\\b",
+              "captures": {
+                "1": { "name": "entity.name.type.agentica" },
+                "2": { "name": "punctuation.accessor.agentica" },
+                "3": { "name": "entity.name.type.agentica" }
+              }
+            },
+            {
+              "match": "[A-Za-z_][A-Za-z0-9_]*",
+              "name": "entity.name.function.agentica"
+            },
+            { "include": "#punctuation" }
+          ]
+        },
+        {
+          "name": "meta.callback.agentica",
+          "begin": "^\\s*(callback)\\s+([A-Z][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.callback.agentica" },
+            "2": { "name": "entity.name.type.callback.agentica" }
+          },
+          "end": "(?=#)|$",
+          "patterns": [
+            { "include": "#def-parameters" },
+            { "include": "#def-result" }
+          ]
+        }
+      ]
+    },
     "declarations": {
       "patterns": [
+        {
+          "comment": "An attribute is one line above a struct or a def: `@Derive(to_map, Orm.row)`. Each name is a derivation group, alone or after an import alias.",
+          "name": "meta.attribute.agentica",
+          "begin": "^\\s*(@)\\s*([A-Z][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": { "name": "punctuation.definition.annotation.agentica" },
+            "2": { "name": "storage.type.annotation.agentica" }
+          },
+          "end": "(?=#)|$",
+          "patterns": [
+            {
+              "match": "([A-Z][A-Za-z0-9_]*)\\s*(\\.)\\s*([a-z_][A-Za-z0-9_]*)",
+              "captures": {
+                "1": { "name": "entity.name.namespace.agentica" },
+                "2": { "name": "punctuation.accessor.agentica" },
+                "3": { "name": "entity.name.function.agentica" }
+              }
+            },
+            { "match": "[a-z_][A-Za-z0-9_]*", "name": "entity.name.function.agentica" },
+            { "include": "#punctuation" }
+          ]
+        },
+        {
+          "comment": "A host module is top level: `host module Name` in column 0, its members `resource Name` and bodyless defs. `host` is a word only before `module` here.",
+          "name": "meta.host-module.agentica",
+          "begin": "^(host)\\s+(module)\\s+([A-Z][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "1": { "name": "storage.type.module.agentica" },
+            "2": { "name": "storage.type.module.agentica" },
+            "3": { "name": "entity.name.namespace.agentica" }
+          },
+          "end": "^(end)\\b",
+          "endCaptures": {
+            "1": { "name": "keyword.control.agentica" }
+          },
+          "patterns": [
+            { "include": "#extern-member" },
+            { "include": "$self" }
+          ]
+        },
+        {
+          "comment": "An extern block is top level: `extern` and its `end` are in column 0. `extern` and `module` are words only here: before the library string.",
+          "name": "meta.extern.agentica",
+          "begin": "^(extern)\\b(?:\\s+(module)\\b)?(?=\\s+\")",
+          "beginCaptures": {
+            "1": { "name": "storage.type.extern.agentica" },
+            "2": { "name": "storage.type.module.agentica" }
+          },
+          "end": "^(end)\\b",
+          "endCaptures": {
+            "1": { "name": "keyword.control.agentica" }
+          },
+          "patterns": [
+            { "include": "#extern-member" },
+            { "include": "#private-module" },
+            { "include": "$self" }
+          ]
+        },
+        {
+          "comment": "A module block runs to the `end` at the indent of its `module` line, so its own `private` line can be told from a name at the end of a function body. `export module` is not valid; the `export` is scoped as illegal and the block still reads as one.",
+          "name": "meta.module.agentica",
+          "begin": "^(\\s*)(?:(export)\\s+)?(module)\\s+([A-Z][A-Za-z0-9_]*)",
+          "beginCaptures": {
+            "2": { "name": "invalid.illegal.export.agentica" },
+            "3": { "name": "storage.type.module.agentica" },
+            "4": { "name": "entity.name.namespace.agentica" }
+          },
+          "end": "^\\1(end)\\b",
+          "endCaptures": {
+            "1": { "name": "keyword.control.agentica" }
+          },
+          "patterns": [
+            { "include": "#private-module" },
+            { "include": "$self" }
+          ]
+        },
         {
           "name": "meta.function.agentica",
           "begin": "\\b(def)\\s+([a-z_][A-Za-z0-9_]*(?:\\?|!(?!=))?)",
@@ -172,39 +459,18 @@
             "1": { "name": "storage.type.function.agentica" },
             "2": { "name": "entity.name.function.agentica" }
           },
-          "end": "(?=\\s=(?:\\s|$))|(?=#(?!\\{))|$",
+          "end": "(?=#)|$",
           "patterns": [
+            { "include": "#def-parameters" },
+            { "include": "#def-result" },
             {
-              "begin": "\\(",
+              "comment": "A one-line def: `def f(x: Int) -> Int = x * 2`. The expression is an ordinary one.",
+              "begin": "=(?!=)",
               "beginCaptures": {
-                "0": { "name": "punctuation.definition.parameters.begin.agentica" }
+                "0": { "name": "keyword.operator.assignment.agentica" }
               },
-              "end": "\\)",
-              "endCaptures": {
-                "0": { "name": "punctuation.definition.parameters.end.agentica" }
-              },
-              "patterns": [
-                { "include": "#comments" },
-                {
-                  "begin": "(?:^\\s*)?\\b([a-z_][A-Za-z0-9_]*)\\s*(:)",
-                  "beginCaptures": {
-                    "1": { "name": "variable.parameter.agentica" },
-                    "2": { "name": "punctuation.separator.type.agentica" }
-                  },
-                  "end": "(?=[,)=])",
-                  "patterns": [{ "include": "#type-expression" }]
-                },
-                { "include": "#parens" },
-                { "include": "$self" }
-              ]
-            },
-            {
-              "begin": "->",
-              "beginCaptures": {
-                "0": { "name": "keyword.operator.arrow.agentica" }
-              },
-              "end": "(?=\\s=(?:\\s|$))|(?=#(?!\\{))|$",
-              "patterns": [{ "include": "#type-expression" }]
+              "end": "(?=#)|$",
+              "patterns": [{ "include": "$self" }]
             },
             { "include": "#type-expression" }
           ]
@@ -221,6 +487,7 @@
             "1": { "name": "keyword.control.agentica" }
           },
           "patterns": [
+            { "include": "#private-struct" },
             { "include": "#comments" },
             {
               "match": "^\\s*([a-z_][A-Za-z0-9_]*)\\s*(:)",
@@ -259,7 +526,7 @@
         {
           "begin": "^\\s*(?:(export)\\s+)?(type)\\s+([A-Z][A-Za-z0-9_]*)",
           "beginCaptures": {
-            "1": { "name": "keyword.control.export.agentica" },
+            "1": { "name": "invalid.illegal.export.agentica" },
             "2": { "name": "storage.type.type.agentica" },
             "3": { "name": "entity.name.type.alias.agentica" }
           },
@@ -272,7 +539,7 @@
         {
           "match": "^\\s*(?:(export)\\s+)?([A-Z][A-Za-z0-9_]*)\\s*(?=(?::[^=]*)?=(?!=))",
           "captures": {
-            "1": { "name": "keyword.control.export.agentica" },
+            "1": { "name": "invalid.illegal.export.agentica" },
             "2": { "name": "variable.other.constant.agentica" }
           }
         },
@@ -355,19 +622,73 @@
         { "include": "#punctuation" }
       ]
     },
+    "lambda": {
+      "comment": "A lambda, `->(x: Int) { x * 2 }`; `-> { 42 }` has no parameters and is the arrow operator. The parameter list must be followed by `{` on the line, so `1 -> (a + b) * 2` in a case arm is not one. One level of nested parentheses (`Fn(Int) -> Int`) is allowed.",
+      "begin": "(->)\\s*(\\()(?=[^()]*(?:\\([^()]*\\)[^()]*)*\\)\\s*\\{)",
+      "beginCaptures": {
+        "1": { "name": "keyword.operator.arrow.agentica" },
+        "2": { "name": "punctuation.definition.parameters.begin.agentica" }
+      },
+      "end": "\\)",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.parameters.end.agentica" }
+      },
+      "name": "meta.function.lambda.agentica",
+      "patterns": [
+        {
+          "begin": "\\(",
+          "end": "\\)",
+          "patterns": [{ "include": "#type-expression" }]
+        },
+        {
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\b(?=\\s*:)",
+          "name": "variable.parameter.agentica"
+        },
+        {
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\b(?=\\s*[,)])",
+          "name": "variable.parameter.agentica"
+        },
+        { "include": "#type-expression" }
+      ]
+    },
+    "brace-block": {
+      "comment": "The parameters of a block in braces: `xs.each { |x| puts(x) }`.",
+      "begin": "(\\{)\\s*(\\|)",
+      "beginCaptures": {
+        "1": { "name": "punctuation.section.braces.begin.agentica" },
+        "2": { "name": "punctuation.definition.parameters.begin.agentica" }
+      },
+      "end": "\\|",
+      "endCaptures": {
+        "0": { "name": "punctuation.definition.parameters.end.agentica" }
+      },
+      "patterns": [
+        {
+          "match": "\\b[a-z_][A-Za-z0-9_]*\\b",
+          "name": "variable.parameter.agentica"
+        },
+        { "include": "#types" },
+        { "include": "#punctuation" }
+      ]
+    },
     "keywords": {
       "patterns": [
         {
-          "match": "^\\s*(break|next)\\s*(?=$|#)",
+          "match": "^\\s*(break|next)\\s*(?=$|#|\\bif\\b)",
           "captures": {
             "1": { "name": "keyword.control.loop.agentica" }
           }
         },
         {
-          "match": "(?<=->)\\s*(break|next)\\s*(?=$|#)",
+          "match": "(?<=->)\\s*(break|next)\\s*(?=$|#|\\bif\\b)",
           "captures": {
             "1": { "name": "keyword.control.loop.agentica" }
           }
+        },
+        {
+          "comment": "`comptime` is a reserved word; it only starts `comptime if` and `comptime for`.",
+          "match": "\\bcomptime\\b",
+          "name": "keyword.control.comptime.agentica"
         },
         {
           "match": "\\b(if|elsif|else|case)\\b",
@@ -394,8 +715,15 @@
           "name": "keyword.control.import.agentica"
         },
         {
+          "comment": "`export` is a reserved word that only re-exports: `export Alias.name`. Before a declaration (the syntax of Agentica 0.30) it is an error.",
+          "match": "^\\s*(export)(?=\\s+[A-Z][A-Za-z0-9_]*\\.)",
+          "captures": {
+            "1": { "name": "keyword.control.export.agentica" }
+          }
+        },
+        {
           "match": "\\bexport\\b",
-          "name": "keyword.control.export.agentica"
+          "name": "invalid.illegal.export.agentica"
         },
         {
           "match": "\\bdef\\b",
@@ -460,7 +788,9 @@
         {
           "match": "\\b([A-Z][A-Za-z0-9_]*)(\\.)([a-z_][A-Za-z0-9_]*(?:\\?|!(?!=))?)",
           "captures": {
-            "1": { "name": "entity.name.namespace.agentica" },
+            "1": {
+              "name": "entity.name.namespace.agentica"
+            },
             "2": { "name": "punctuation.accessor.agentica" },
             "3": { "name": "entity.name.function.agentica" }
           }
@@ -468,7 +798,9 @@
         {
           "match": "\\b([A-Z][A-Za-z0-9_]*)((?:\\.[A-Z][A-Za-z0-9_]*)*)(\\.)([A-Z][A-Za-z0-9_]*)\\b",
           "captures": {
-            "1": { "name": "entity.name.type.agentica" },
+            "1": {
+              "name": "entity.name.type.agentica"
+            },
             "2": {
               "patterns": [
                 { "include": "#types" },
@@ -476,7 +808,7 @@
               ]
             },
             "3": { "name": "punctuation.accessor.agentica" },
-            "4": { "name": "variable.other.enummember.agentica" }
+            "4": { "name": "entity.name.type.agentica" }
           }
         }
       ]
@@ -493,6 +825,27 @@
           }
         },
         {
+          "match": "(&\\.)\\s*([a-z_][A-Za-z0-9_]*(?:\\?|!(?!=)))",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.agentica" },
+            "2": { "name": "entity.name.function.member.agentica" }
+          }
+        },
+        {
+          "match": "(&\\.)\\s*([a-z_][A-Za-z0-9_]*)(?=\\s*\\(|\\s+do\\b|\\s+\\{)",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.agentica" },
+            "2": { "name": "entity.name.function.member.agentica" }
+          }
+        },
+        {
+          "match": "(&\\.)\\s*([a-z_][A-Za-z0-9_]*)\\b",
+          "captures": {
+            "1": { "name": "keyword.operator.safe-navigation.agentica" },
+            "2": { "name": "variable.other.property.agentica" }
+          }
+        },
+        {
           "match": "(\\.)\\s*([a-z_][A-Za-z0-9_]*(?:\\?|!(?!=)))",
           "captures": {
             "1": { "name": "punctuation.accessor.agentica" },
@@ -500,7 +853,7 @@
           }
         },
         {
-          "match": "(\\.)\\s*([a-z_][A-Za-z0-9_]*)(?=\\s*\\(|\\s+do\\b)",
+          "match": "(\\.)\\s*([a-z_][A-Za-z0-9_]*)(?=\\s*\\(|\\s+do\\b|\\s+\\{)",
           "captures": {
             "1": { "name": "punctuation.accessor.agentica" },
             "2": { "name": "entity.name.function.member.agentica" }
@@ -511,6 +864,13 @@
           "captures": {
             "1": { "name": "punctuation.accessor.agentica" },
             "2": { "name": "variable.other.property.agentica" }
+          }
+        },
+        {
+          "comment": "A call without `()` before a block: `run do ... end`, `twice { |x| x + 1 }`. Only where a statement or a value starts, so `while ready do` keeps `ready` a variable.",
+          "match": "(?:^\\s*|(?<=[^=!<>]=\\s|\\(|,\\s|\\|>\\s))(?!(?:return|and|or|not|in|if|elsif|while|for|case|try|else|do|end|break|next)\\b)([a-z_][A-Za-z0-9_]*(?:\\?|!(?!=))?)(?=\\s+do\\b|\\s+\\{(?:\\s*\\||\\s*$|\\s+[^}]*\\}))",
+          "captures": {
+            "1": { "name": "entity.name.function.agentica" }
           }
         },
         {
@@ -540,8 +900,20 @@
       ]
     },
     "types": {
-      "comment": "A name is a type by its shape, with no list of builtin names (a new reserved name needs no change here): ALL_CAPS is a constant, any other capitalized name a type. The theme paints both classes (.no and .nc) with --syn-type.",
       "patterns": [
+        {
+          "comment": "A path of capitalized names (`JSON.Value`, `TLS.Context`, `Models.User`) names a type in every segment, even an all-caps one such as `JSON`.",
+          "match": "\\b([A-Z][A-Za-z0-9_]*)((?:\\.[A-Z][A-Za-z0-9_]*)+)\\b",
+          "captures": {
+            "1": { "name": "entity.name.type.agentica" },
+            "2": {
+              "patterns": [
+                { "match": "\\.", "name": "punctuation.accessor.agentica" },
+                { "match": "[A-Z][A-Za-z0-9_]*", "name": "entity.name.type.agentica" }
+              ]
+            }
+          }
+        },
         {
           "match": "\\b[A-Z][A-Z0-9_]+\\b",
           "name": "variable.other.constant.agentica"
@@ -564,7 +936,7 @@
           "patterns": [{ "include": "#type-expression" }]
         },
         {
-          "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(:)(?=\\s)",
+          "match": "\\b([a-z_][A-Za-z0-9_]*)\\s*(:)(?!:)",
           "captures": {
             "1": { "name": "variable.parameter.named.agentica" },
             "2": { "name": "punctuation.separator.key-value.agentica" }
@@ -581,6 +953,7 @@
         { "match": "[+\\-*/%]=", "name": "keyword.operator.assignment.compound.agentica" },
         { "match": "=", "name": "keyword.operator.assignment.agentica" },
         { "match": "&&|\\|\\||!", "name": "keyword.operator.logical.agentica" },
+        { "match": "&\\.", "name": "keyword.operator.safe-navigation.agentica" },
         { "match": "[+\\-*/%]", "name": "keyword.operator.arithmetic.agentica" },
         { "match": "&", "name": "keyword.operator.reference.agentica" }
       ]
@@ -593,7 +966,8 @@
         { "match": "\\|", "name": "punctuation.separator.pipe.agentica" },
         { "match": "[()]", "name": "punctuation.section.parens.agentica" },
         { "match": "[\\[\\]]", "name": "punctuation.section.brackets.agentica" },
-        { "match": "[{}]", "name": "punctuation.section.braces.agentica" }
+        { "match": "\\{", "name": "punctuation.section.braces.agentica" },
+        { "match": "\\}", "name": "punctuation.section.braces.end.agentica" }
       ]
     },
     "identifiers": {
