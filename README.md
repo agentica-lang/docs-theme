@@ -68,8 +68,9 @@ links depend on it.
    The highlighter fails when the site has no agentica block, or when no
    token got a color. Add `--strict` when the site also has signature blocks:
    it then fails without one, and when a color class matches no token, which
-   catches a grammar change. Add `--allow-unused-classes` after `--strict`
-   when the site's code does not use every kind of token.
+   catches a grammar change. In strict mode, use `--allow-unused-classes` or
+   set `HIGHLIGHT_ALLOW_UNUSED_CLASSES=1` when the site's code does not use
+   every kind of token.
 
 4. Ignore the build output: `site/public/`, `site/resources/` and
    `site/.hugo_build.lock`.

@@ -161,8 +161,8 @@ async function loadGrammar() {
 
 // A site with no agentica block, or whose blocks no class colored, fails: the template or the grammar broke.
 // --strict also fails without a signature block, or when a class of CLASSES matched no token, so a site that shows
-// every kind (the example site, the agentica docs) catches a renamed scope; --allow-unused-classes skips that last
-// check, for a site whose code does not use every kind of token.
+// every kind (the example site, the agentica docs) catches a renamed scope.
+// In strict mode, --allow-unused-classes or HIGHLIGHT_ALLOW_UNUSED_CLASSES=1 skips the unused-class check.
 const FLAGS = ["--strict", "--allow-unused-classes"];
 const args = process.argv.slice(2);
 const flags = new Set(args.filter((arg) => arg.startsWith("--")));
@@ -173,8 +173,8 @@ if (sites.length !== 1 || [...flags].some((flag) => !FLAGS.includes(flag)) || fl
   process.exit(2);
 }
 const strict = flags.has("--strict");
-const allowUnused = flags.has("--allow-unused-classes");
-if (allowUnused && !strict) {
+const allowUnused = flags.has("--allow-unused-classes") || process.env.HIGHLIGHT_ALLOW_UNUSED_CLASSES === "1";
+if (flags.has("--allow-unused-classes") && !strict) {
   console.error("highlight: --allow-unused-classes only changes --strict");
   process.exit(2);
 }

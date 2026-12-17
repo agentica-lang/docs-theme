@@ -543,6 +543,10 @@ def _build_tree(tree: Path, base_url: str, tools: Path, log: Path, workflow: str
     env = tool_env(workflow or own.read_text(), tools)
     if versions_root:
         env.update(selector_env(versions_root))
+    if released:
+        env["HIGHLIGHT_ALLOW_UNUSED_CLASSES"] = "1"
+    else:
+        env.pop("HIGHLIGHT_ALLOW_UNUSED_CLASSES", None)
     return make_site(tree, base_url, env, log, released)
 
 
