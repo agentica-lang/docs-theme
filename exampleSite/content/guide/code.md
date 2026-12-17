@@ -18,6 +18,7 @@ enum Color
   Green
 end
 
+@Derive(to_map)
 struct Paint
   color: Color
   liters: Float
