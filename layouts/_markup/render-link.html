@@ -1,6 +1,7 @@
 {{- $link := partial "link-target.html" (dict "from" .PageInner "dest" .Destination) -}}
 {{- $href := $link.href -}}
 {{- with $link.page }}{{ $href = printf "%s%s" .RelPermalink $link.fragment }}{{ end -}}
+{{- with $link.resource }}{{ $href = printf "%s%s" .RelPermalink $link.fragment }}{{ end -}}
 {{- if eq $href "" -}}
 {{ .Text }}
 {{- else -}}
