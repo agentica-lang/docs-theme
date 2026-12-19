@@ -13,6 +13,7 @@
       {{- $link := partial "link-target.html" (dict "from" $page "dest" $dest) -}}
       {{- $href = $link.href -}}
       {{- with $link.page }}{{ with .OutputFormats.Get "markdown" }}{{ $href = printf "%s%s" .Permalink $link.fragment }}{{ end }}{{ end -}}
+      {{- with $link.resource }}{{ $href = printf "%s%s" .Permalink $link.fragment }}{{ end -}}
     {{- end -}}
     {{- $part = cond (eq $href "") $text (printf "[%s](%s)" $text $href) -}}
   {{- end -}}

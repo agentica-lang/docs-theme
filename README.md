@@ -97,8 +97,10 @@ a page or of the home page starts with a `#` heading (a README mounted as
 A link to another page names its file, relative to the linking file
 (`[Filters](filters.md)`, `[Guide](guide/_index.md)`), so it works on GitHub
 too. A relative link written as a page (`x.md` or `../x/`) that reaches no page
-is a Hugo warning, which `--panicOnWarning` turns into an error. A link to any
-other file of the repository goes to GitHub when `repoPublic` is true, and is
+is a Hugo warning, which `--panicOnWarning` turns into an error. A link to a
+file in the folder of the page (`[send.agc](send.agc)` in a post's `index.md`)
+goes to the copy published with the page. A link to any other file of the
+repository goes to GitHub when `repoPublic` is true, and is
 plain text otherwise.
 
 ## Params

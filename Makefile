@@ -109,6 +109,11 @@ example: highlight/node_modules exampleSite/.themes/docs-theme
 	@if grep -q 'guide/archive' exampleSite/public/sitemap.xml; then echo "the sitemap lists an empty section" >&2; exit 1; fi
 	@grep -qE 'og:image"? content="?https://www.agentica-lang.com/icon-192.png' exampleSite/public-prefix/index.html
 	@# A bundle's cover is its large card, a 1200px jpg; the other pages keep the summary card.
+	@# A link to a file in the post's folder goes to the published copy, in the page and in its Markdown, also on a private site.
+	@grep -qE 'href="?/docs-theme/blog/first-post/hello.agc"?' exampleSite/public/blog/first-post/index.html
+	@grep -qE 'href="?[^" >]*/blog/first-post/hello.agc"?' exampleSite/public-bare/blog/first-post/index.html
+	@grep -qF '/docs-theme/blog/first-post/hello.agc)' exampleSite/public/blog/first-post/index.md
+	@test -s exampleSite/public/blog/first-post/hello.agc
 	@grep -qE 'og:image"? content="?https://agentica-lang.github.io/docs-theme/blog/first-post/cover_[^"> ]*\.jpg' exampleSite/public/blog/first-post/index.html
 	@grep -qE 'og:image:width"? content="?1200"?>' exampleSite/public/blog/first-post/index.html
 	@grep -qE 'twitter:card"? content="?summary_large_image"?>' exampleSite/public/blog/first-post/index.html
